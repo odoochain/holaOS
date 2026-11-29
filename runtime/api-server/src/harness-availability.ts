@@ -16,6 +16,7 @@ import type { HarnessSupportedModel } from "../../harnesses/src/types.js";
 const HARNESS_REQUIRED_BINARY: Record<string, string> = {
   "claude-code": "claude",
   codex: "codex",
+  codebuddy: "codebuddy",
 };
 
 export interface HarnessAvailability {

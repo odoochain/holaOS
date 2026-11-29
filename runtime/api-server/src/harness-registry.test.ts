@@ -47,6 +47,7 @@ test("listRuntimeHarnessAdapters exposes registered harnesses", () => {
       { id: "pi", hostCommand: "run-pi" },
       { id: "claude-code", hostCommand: "run-claude-code" },
       { id: "codex", hostCommand: "run-codex" },
+      { id: "codebuddy", hostCommand: "run-codebuddy" },
     ]
   );
 });
@@ -57,8 +58,8 @@ test("resolveRuntimeHarnessAdapter resolves supported harnesses", () => {
 });
 
 test("requireRuntimeHarnessAdapter falls back to pi for unregistered harnesses", () => {
-  // Legacy sessions/bindings pinned to a since-removed harness (codebuddy /
-  // opencode / the ACP trio) must degrade to the built-in default rather than
+  // Legacy sessions/bindings pinned to a since-removed harness (opencode /
+  // the ACP trio) must degrade to the built-in default rather than
   // crash the run with `unsupported harness`.
   assert.equal(requireRuntimeHarnessAdapter("unsupported").hostCommand, "run-pi");
   assert.equal(requireRuntimeHarnessAdapter("kimi").id, "pi");

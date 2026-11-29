@@ -69,10 +69,10 @@ function baseBuildParams() {
   };
 }
 
-test("shared harness definitions expose pi + the CLI harnesses (Claude Code, Codex)", () => {
+test("shared harness definitions expose pi + the CLI harnesses (Claude Code, Codex, CodeBuddy)", () => {
   // Snapshot of every registered harness's identity + the prep plan
   // they advertise for a generic main-session request. The CLI
-  // harnesses (claude-code, codex) deliberately differ from pi on
+  // harnesses (claude-code, codex, codebuddy) deliberately differ from pi on
   // `startWorkspaceMcpSidecar` — they wire MCP via per-CLI config
   // (--mcp-config / config.toml) rather than the workspace MCP sidecar
   // pi reuses.
@@ -138,6 +138,24 @@ test("shared harness definitions expose pi + the CLI harnesses (Claude Code, Cod
       {
         id: "codex",
         hostCommand: "run-codex",
+        capabilities: {
+          requiresBackend: false,
+          supportsStructuredOutput: false,
+          supportsWaitingUser: true,
+          supportsSkills: true,
+          supportsMcpTools: true,
+        },
+        prepPlan: {
+          stageWorkspaceSkills: false,
+          stageWorkspaceCommands: false,
+          prepareMcpTooling: true,
+          startWorkspaceMcpSidecar: false,
+          bootstrapResolvedApplications: true,
+        },
+      },
+      {
+        id: "codebuddy",
+        hostCommand: "run-codebuddy",
         capabilities: {
           requiresBackend: false,
           supportsStructuredOutput: false,

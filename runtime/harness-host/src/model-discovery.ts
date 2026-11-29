@@ -1,4 +1,5 @@
 import type { HarnessSupportedModel } from "../../harnesses/src/types.js";
+import { discoverCodeBuddyModels } from "./codebuddy.js";
 import { discoverCodexModels } from "./codex.js";
 
 /**
@@ -16,6 +17,7 @@ export const HARNESS_MODEL_DISCOVERERS: Record<
   (cwd: string) => Promise<HarnessSupportedModel[]>
 > = {
   codex: (cwd) => discoverCodexModels(cwd),
+  codebuddy: (cwd) => discoverCodeBuddyModels(cwd),
 };
 
 export async function discoverHarnessModels(

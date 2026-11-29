@@ -10,6 +10,7 @@ test("listHarnessHostPlugins exposes registered harness host plugins", () => {
       { id: "pi", command: "run-pi" },
       { id: "claude-code", command: "run-claude-code" },
       { id: "codex", command: "run-codex" },
+      { id: "codebuddy", command: "run-codebuddy" },
     ]
   );
 });

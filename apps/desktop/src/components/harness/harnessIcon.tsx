@@ -34,9 +34,15 @@ interface Monogram {
   text: string;
 }
 
-// Every shipped harness now has a real mark; the monogram path is kept as the
-// generic fallback for any future / unmapped id (see monogramFor).
-const HARNESS_MONOGRAM: Record<string, Monogram> = {};
+// Every harness with a vendor mark uses the tiers above. CodeBuddy has no
+// bundled logo yet, so it is pinned to a monogram here — which also makes
+// `harnessHasFavicon` true for it, so its sessions show a CodeBuddy tile in
+// the chat avatar instead of falling back to the Hola face. The neutral tint
+// matches the generic fallback below; swap this entry for a `HARNESS_LOGO`
+// one when a real mark is vendored.
+const HARNESS_MONOGRAM: Record<string, Monogram> = {
+  codebuddy: { letter: "C", bg: "bg-fg-4", text: "text-foreground/70" },
+};
 
 const TILE_BY_SIZE: Record<HarnessIconSize, string> = {
   xs: "size-5 rounded",

@@ -283,11 +283,13 @@ function buildCliRuntimeHarnessPlugin(adapter: RuntimeHarnessAdapter): RuntimeHa
 
 const claudeCodeRuntimeHarnessPlugin = buildCliRuntimeHarnessPlugin(requireBaseAdapter("claude-code"));
 const codexRuntimeHarnessPlugin = buildCliRuntimeHarnessPlugin(requireBaseAdapter("codex"));
+const codeBuddyRuntimeHarnessPlugin = buildCliRuntimeHarnessPlugin(requireBaseAdapter("codebuddy"));
 
 const HARNESS_PLUGINS = [
   piRuntimeHarnessPlugin,
   claudeCodeRuntimeHarnessPlugin,
   codexRuntimeHarnessPlugin,
+  codeBuddyRuntimeHarnessPlugin,
 ] as const;
 const HARNESS_ADAPTERS = HARNESS_PLUGINS.map((plugin) => plugin.adapter);
 

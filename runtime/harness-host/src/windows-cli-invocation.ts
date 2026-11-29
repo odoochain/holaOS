@@ -152,9 +152,19 @@ function resolveShimJsToken(token: string, shimPath: string): string | null {
 /**
  * Read an npm `.cmd`/`.ps1` shim and return the absolute path of the Node CLI
  * entry it launches (`node_modules/<pkg>/bin/<name>.js`), or null when the file
- * isn't a recognisable Node launcher. Every quoted `.js`/`.cjs`/`.mjs` token is
- * tried in order; the first that resolves to a real file wins. `node.exe` /
- * `node$exe` references are ignored (they don't end in a JS extension).
+ * isn't a recognisable Node launcher.
+ *
+ * Two entry shapes are recognised, in order:
+ *   1. An explicit `.js`/`.cjs`/`.mjs` token. Every quoted one is tried in
+ *      order; the first that resolves to a real file wins. `node.exe` /
+ *      `node$exe` references are ignored (they don't end in a JS extension).
+ *   2. An extension-less token under `node_modules`. A package whose `bin`
+ *      points at a shebang script (`"./bin/codebuddy"`) gets a shim that
+ *      quotes that path verbatim, with no `.js` for (1) to latch onto — the
+ *      resolver would then fall through to a bare `spawn("<name>")`, which is
+ *      ENOENT on Windows. Such a token is accepted only when it resolves to a
+ *      real file whose first line is a node shebang, so a stray quoted path
+ *      can never be mistaken for the entry.
  */
 function extractNodeCliEntryFromShim(
   shimPath: string,
@@ -172,7 +182,28 @@ function extractNodeCliEntryFromShim(
       return entry;
     }
   }
+  const barePattern = /["']([^"'\r\n]*?[/\\]node_modules[/\\][^"'\r\n]*?)["']/gi;
+  while ((match = barePattern.exec(text)) !== null) {
+    const token = match[1]!;
+    // Anything carrying an extension is either shape (1) or not a script.
+    if (/\.[a-z0-9]{1,5}$/i.test(token)) {
+      continue;
+    }
+    const entry = resolveShimJsToken(token, shimPath);
+    if (entry && deps.isFile(entry) && isNodeScript(deps.readFile(entry))) {
+      return entry;
+    }
+  }
   return null;
+}
+
+/**
+ * Whether a file's source starts with a node shebang (`#!/usr/bin/env node`,
+ * `#!…/node`, …). Tolerates a UTF-8 BOM and leading blanks; the shebang must
+ * be on the very first line, as it is for any script `node` is meant to run.
+ */
+function isNodeScript(source: string): boolean {
+  return /^\uFEFF?[ \t]*#!.*\bnode\b/.test(source.slice(0, 256));
 }
 
 export function resolveWindowsCliInvocation(

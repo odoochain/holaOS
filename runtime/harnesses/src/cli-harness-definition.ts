@@ -23,8 +23,9 @@ import { buildHarnessMcpServers } from "./harness-mcp.js";
  * real catalogue is only known via live discovery: a non-empty
  * `supportedModels` makes the desktop render a scoped picker (an empty list
  * would instead fall back to the pi provider combobox, which is wrong for a
- * CLI harness), while the runners treat this id as "unset" so the agent picks
- * its configured default rather than being handed a bogus id.
+ * CLI harness), while the Claude-stream runner treats this id as "unset" (no
+ * `--model` flag) so the agent picks its configured default rather than being
+ * handed a bogus id.
  */
 export const AUTO_HARNESS_MODEL_ID = "__auto__";
 

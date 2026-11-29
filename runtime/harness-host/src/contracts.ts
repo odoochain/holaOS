@@ -455,18 +455,23 @@ export function decodeHarnessHostPiRequestBase64(encoded: string): HarnessHostPi
 
 export const decodePiHarnessHostRequestBase64 = decodeHarnessHostPiRequestBase64;
 
-// Claude Code and Codex carry the same wire payload as pi (see
-// runtime/harnesses/src/{claude-code,codex}.ts buildHarnessHostRequest).
-// The host runners translate it into CLI invocations, so we reuse pi's
-// decoder and expose typed aliases for callers.
+// Claude Code, Codex and CodeBuddy carry the same wire payload as pi (see
+// runtime/harnesses/src/{claude-code,codex,cli-harness-definition}.ts
+// buildHarnessHostRequest). The host runners translate it into CLI
+// invocations, so we reuse pi's decoder and expose typed aliases for callers.
 export type HarnessHostClaudeCodeRequest = HarnessHostPiRequest;
 export type HarnessHostCodexRequest = HarnessHostPiRequest;
+export type HarnessHostCodeBuddyRequest = HarnessHostPiRequest;
 
 export function decodeHarnessHostClaudeCodeRequestBase64(encoded: string): HarnessHostClaudeCodeRequest {
   return decodeHarnessHostPiRequestBase64(encoded);
 }
 
 export function decodeHarnessHostCodexRequestBase64(encoded: string): HarnessHostCodexRequest {
+  return decodeHarnessHostPiRequestBase64(encoded);
+}
+
+export function decodeHarnessHostCodeBuddyRequestBase64(encoded: string): HarnessHostCodeBuddyRequest {
   return decodeHarnessHostPiRequestBase64(encoded);
 }
 

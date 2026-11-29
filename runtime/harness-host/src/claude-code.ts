@@ -8,7 +8,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { basename, delimiter, join } from "node:path";
 import { createInterface } from "node:readline";
 
 import {
@@ -18,6 +18,7 @@ import {
   type RunnerEventType,
   type RunnerOutputEventPayload,
 } from "./contracts.js";
+import { AUTO_HARNESS_MODEL_ID } from "../../harnesses/src/cli-harness-definition.js";
 import { renderHarnessCliAttachments } from "../../harnesses/src/attachment-content.js";
 import { expandCliHarnessSkillReferences } from "./cli-skill-references.js";
 import { resolveWindowsCliInvocation } from "./windows-cli-invocation.js";
@@ -71,6 +72,21 @@ export interface ClaudeStreamHarnessOptions {
   modelEnv: string;
   /** Env var for shell-split default args, e.g. "HOLABOSS_CLAUDE_ARGS". */
   argsEnv: string;
+  /**
+   * Env var through which the CLI takes extra skill-root directories
+   * (path-delimiter-separated), for a CLI that does NOT discover skills from
+   * `--add-dir`'d folders the way Claude Code does (`<dir>/.claude/skills/`).
+   * When set, the staged skills root is appended to it — any value already in
+   * the parent env is preserved. Unset → no env is touched.
+   */
+  sessionSkillDirsEnv?: string;
+  /**
+   * Extra env vars to strip from the child, on top of the Claude Code session
+   * markers every binding drops (see {@link filterChildEnv}). A fork with its
+   * own nesting markers lists them here so a child never mistakes itself for
+   * part of the parent's session.
+   */
+  stripEnvVars?: readonly string[];
 }
 
 const CLAUDE_STREAM_OPTIONS: ClaudeStreamHarnessOptions = {
@@ -122,7 +138,10 @@ export async function runClaudeStreamHarness(
     skillsMaterialization?.dir ?? null,
     opts,
   );
-  const env = filterChildEnv(process.env);
+  const env = filterChildEnv(process.env, opts);
+  if (opts.sessionSkillDirsEnv && skillsMaterialization) {
+    appendPathListEnv(env, opts.sessionSkillDirsEnv, skillsMaterialization.skillsRoot);
+  }
 
   // Allow operators to pin a non-PATH binary without re-plumbing the runtime.
   const claudeBin = (process.env[opts.binaryEnv] ?? "").trim() || opts.defaultBinary;
@@ -549,7 +568,7 @@ export function parseClaudeStreamDelta(
   return null;
 }
 
-function buildClaudeArgs(
+export function buildClaudeArgs(
   request: HarnessHostClaudeCodeRequest,
   mcpConfigPath: string | null,
   skillsDir: string | null,
@@ -572,8 +591,15 @@ function buildClaudeArgs(
   ];
   // Session model first, then a per-host default (HOLABOSS_<X>_MODEL),
   // else the CLI's own default.
+  //
+  // `selected_model` may be the discovery placeholders' sentinel
+  // (AUTO_HARNESS_MODEL_ID) — a harness whose picker showed only "Default
+  // (auto)" commits that id. It means "no explicit model", so it must not be
+  // forwarded as a literal `--model __auto__` (the CLI would reject it);
+  // fall through to the host default / the CLI's own, as if unset.
+  const selectedModel = request.selected_model?.trim() ?? "";
   const model =
-    request.selected_model?.trim() ||
+    (selectedModel && selectedModel !== AUTO_HARNESS_MODEL_ID ? selectedModel : "") ||
     (process.env[opts.modelEnv] ?? "").trim();
   if (model) {
     args.push("--model", model);
@@ -696,6 +722,8 @@ function materializeClaudeMcpConfig(
 
 interface ClaudeSkillsMaterialization {
   dir: string;
+  /** `<dir>/.claude/skills` — the root the staged `<name>/SKILL.md` live under. */
+  skillsRoot: string;
   cleanup: () => void;
 }
 
@@ -740,6 +768,7 @@ export function materializeClaudeSkills(
   }
   return {
     dir: root,
+    skillsRoot,
     cleanup: () => {
       try {
         rmSync(root, { recursive: true, force: true });
@@ -799,7 +828,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
 
-function filterChildEnv(parent: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+function filterChildEnv(
+  parent: NodeJS.ProcessEnv,
+  opts: ClaudeStreamHarnessOptions,
+): NodeJS.ProcessEnv {
   // Strip internal Claude Code session markers so a nested invocation
   // doesn't mistake itself for a resumed parent session. Public
   // CLAUDE_CODE_* config (CLAUDE_CODE_GIT_BASH_PATH, …) passes through.
@@ -810,6 +842,7 @@ function filterChildEnv(parent: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
     "CLAUDE_CODE_EXECPATH",
     "CLAUDE_CODE_SESSION_ID",
     "CLAUDE_CODE_SSE_PORT",
+    ...(opts.stripEnvVars ?? []),
   ]);
   for (const [key, value] of Object.entries(parent)) {
     if (value === undefined) continue;
@@ -818,6 +851,20 @@ function filterChildEnv(parent: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
     filtered[key] = value;
   }
   return filtered;
+}
+
+/**
+ * Append `entry` to a path-delimiter-separated env list (`;` on Windows, `:`
+ * elsewhere — the same separator the CLI splits on). An existing value is
+ * kept in front so an operator-provided root survives.
+ */
+function appendPathListEnv(
+  env: NodeJS.ProcessEnv,
+  name: string,
+  entry: string,
+): void {
+  const existing = (env[name] ?? "").trim();
+  env[name] = existing ? `${existing}${delimiter}${entry}` : entry;
 }
 
 function asJsonValue(value: unknown): JsonValue {

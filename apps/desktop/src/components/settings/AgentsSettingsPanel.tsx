@@ -35,6 +35,7 @@ import { useWorkspaceDesktop } from "@/lib/workspaceDesktop";
 const HARNESS_INSTALL_URLS: Record<string, string> = {
   "claude-code": "https://claude.com/claude-code",
   codex: "https://developers.openai.com/codex/cli",
+  codebuddy: "https://www.codebuddy.ai/docs/cli/installation",
 };
 
 /**
@@ -45,6 +46,7 @@ const HARNESS_INSTALL_URLS: Record<string, string> = {
 const HARNESS_ENV_PREFIX: Record<string, string> = {
   "claude-code": "CLAUDE",
   codex: "CODEX",
+  codebuddy: "CODEBUDDY",
 };
 
 /**
